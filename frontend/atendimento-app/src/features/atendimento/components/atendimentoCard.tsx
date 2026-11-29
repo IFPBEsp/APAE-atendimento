@@ -108,7 +108,10 @@ export default function AtendimentoCard({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         data={data}
+        hora={hora}
+        numeracao={numeracao}
         relatorios={relatorio}
+        onEdit={() => setEditOpen(true)}
       />
 
       <AtendimentoDeleteModal
