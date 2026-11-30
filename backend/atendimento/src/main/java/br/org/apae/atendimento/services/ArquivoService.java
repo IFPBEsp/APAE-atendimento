@@ -13,6 +13,8 @@ import br.org.apae.atendimento.exceptions.notfound.TipoArquivoNotFoundException;
 import br.org.apae.atendimento.mappers.ArquivoMapper;
 import br.org.apae.atendimento.repositories.AnexoRepository;
 import br.org.apae.atendimento.repositories.TipoArquivoRepository;
+import br.org.apae.atendimento.services.storage.FileUploadPolicyValidator;
+import br.org.apae.atendimento.services.storage.FileUploadPolicyValidator.ContextoUpload;
 import br.org.apae.atendimento.services.storage.ObjectStorageService;
 import br.org.apae.atendimento.services.storage.PresignedUrlService;
 import br.org.apae.atendimento.utils.StringSanitizer;
@@ -26,7 +28,6 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -50,11 +51,10 @@ public class ArquivoService {
     private PresignedUrlService urlService;
 
     @Autowired
-    private ArquivoMapper anexoMapper;
+    private FileUploadPolicyValidator uploadValidator;
 
-    private static final List<String> MIME_TYPES_PERMITIDOS = Arrays.asList(
-            "application/pdf", "image/jpeg", "image/png", "image/gif"
-    );
+    @Autowired
+    private ArquivoMapper anexoMapper;
 
     private static final String ANEXO_PATH = "anexo";
     private static final String RELATORIO_PATH = "relatorio";
@@ -65,7 +65,7 @@ public class ArquivoService {
             throw new RelacaoInvalidException("Voce nao tem vinculo com este paciente para salvar arquivos.");
         }
 
-        validarIntegridadeArquivo(file);
+        uploadValidator.validar(file, contextoPor(arquivoRequest.tipoArquivo()));
         validarIntervaloData(arquivoRequest.data());
 
         TipoArquivo tipoArquivo = tipoRepository.findById(arquivoRequest.tipoArquivo())
@@ -165,15 +165,8 @@ public class ArquivoService {
         storageService.deletarArquivo(objectName);
     }
 
-    private void validarIntegridadeArquivo(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new AtendimentoInvalidException("O arquivo enviado está vazio.");
-        }
-
-        String contentType = file.getContentType();
-        if (contentType == null || !MIME_TYPES_PERMITIDOS.contains(contentType)) {
-            throw new AtendimentoInvalidException("Tipo de arquivo não permitido. Apenas PDF e Imagens são aceitos.");
-        }
+    private ContextoUpload contextoPor(Long tipoArquivoId) {
+        return Long.valueOf(1L).equals(tipoArquivoId) ? ContextoUpload.ANEXO : ContextoUpload.RELATORIO;
     }
 
     private void validarIntervaloData(LocalDate data) {
