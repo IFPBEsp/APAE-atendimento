@@ -31,6 +31,6 @@ jobs:
       image-name: apae-atendimento-frontend
       build-args: |
         NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || '/atendimento/api' }}
-        BACKEND_URL=${{ vars.BACKEND_URL || 'http://backend:8080' }}
+        BACKEND_URL=${{ vars.BACKEND_URL || 'http://atendimento:8080' }}
       platforms: '["linux/amd64"]'
       scan-severity: "HIGH,CRITICAL"
