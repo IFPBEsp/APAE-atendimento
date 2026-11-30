@@ -201,7 +201,7 @@ export default function AtendimentoForm(props: Readonly<AtendimentoFormProps>) {
 
   function finalizarSalvamento(mensagem: string) {
     toast.success(mensagem);
-    queryClient.invalidateQueries({ queryKey: ["atendimentos"] });
+    queryClient.invalidateQueries({ queryKey: ["atendimentos", pacienteId] });
     queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
     onClose();
   }
