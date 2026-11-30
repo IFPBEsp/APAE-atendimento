@@ -48,10 +48,13 @@ function renderWithQueryClient(ui: React.ReactElement) {
       },
     },
   });
+  const invalidar = jest.spyOn(queryClient, "invalidateQueries");
 
-  return render(
+  const resultado = render(
     <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
   );
+
+  return { ...resultado, invalidar };
 }
 
 function renderizarCriacao() {
@@ -138,6 +141,55 @@ describe("AtendimentoForm - criação e edição", () => {
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockedCriarAtendimento).not.toHaveBeenCalled();
+  });
+
+  it("na edição, deve invalidar apenas os atendimentos do paciente", async () => {
+    mockedEditarAtendimento.mockResolvedValueOnce({} as never);
+
+    const { invalidar } = renderWithQueryClient(
+      <AtendimentoForm
+        pacienteId={PACIENTE_ID}
+        pacienteNome="Paciente Ficticio Um"
+        atendimentoEditavel={atendimentoExistente}
+        onClose={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Salvar alterações/i }));
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({
+        queryKey: ["atendimentos", PACIENTE_ID],
+      }),
+    );
+    expect(invalidar).not.toHaveBeenCalledWith({ queryKey: ["atendimentos"] });
+  });
+
+  it("na criação, deve invalidar apenas os atendimentos do paciente", async () => {
+    mockedCriarAtendimento.mockResolvedValueOnce({} as never);
+
+    const { container, invalidar } = renderizarCriacao();
+
+    fireEvent.change(screen.getByPlaceholderText("campo vazio"), {
+      target: { value: "Paciente estavel" },
+    });
+    fireEvent.change(
+      container.querySelector('input[type="date"]') as HTMLInputElement,
+      { target: { value: "2026-05-12" } },
+    );
+    fireEvent.change(
+      container.querySelector('input[type="time"]') as HTMLInputElement,
+      { target: { value: "14:30" } },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Salvar atendimento/i }));
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({
+        queryKey: ["atendimentos", PACIENTE_ID],
+      }),
+    );
+    expect(invalidar).not.toHaveBeenCalledWith({ queryKey: ["atendimentos"] });
   });
 
   it("deve limitar a condição a 100 caracteres e mostrar o contador", () => {
