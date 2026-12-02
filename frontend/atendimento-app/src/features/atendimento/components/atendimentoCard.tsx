@@ -18,6 +18,7 @@ interface AtendimentoCardProps {
   status: boolean;
   relatorio?: Relatorio[];
   atendimentos: Atendimento[];
+  pacienteNome?: string;
 }
 
 export default function AtendimentoCard({
@@ -28,6 +29,7 @@ export default function AtendimentoCard({
   status,
   relatorio,
   atendimentos,
+  pacienteNome,
 }: AtendimentoCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -130,6 +132,7 @@ export default function AtendimentoCard({
       <AtendimentoModal open={editOpen} onOpenChange={setEditOpen} modo="edit">
         <AtendimentoForm
           atendimentos={atendimentos}
+          pacienteNome={pacienteNome}
           atendimentoEditavel={{
             id,
             data,
