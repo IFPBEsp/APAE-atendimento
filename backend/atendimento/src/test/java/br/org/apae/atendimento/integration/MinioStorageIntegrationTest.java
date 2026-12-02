@@ -15,7 +15,6 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.images.builder.ImageFromDockerfile;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -28,11 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers
 class MinioStorageIntegrationTest {
 
-    // MinIO no longer publishes the Docker Hub image used by this test.
-    // Build once from the official source commit; both instances use the same binary.
-    private static final ImageFromDockerfile MINIO_IMAGE = new ImageFromDockerfile()
-            .withFileFromClasspath("Dockerfile", "minio-test.Dockerfile");
-
+    private static final String MINIO_IMAGE = "alpine/minio:RELEASE.2025-10-15T17-29-55Z";
     private static final String ACCESS_KEY = "atendimento_minio";
     private static final String SECRET_KEY = "atendimento_minio_123";
     private static final String TEST_BUCKET = "apae-atendimento-integration-test";
@@ -55,6 +50,7 @@ class MinioStorageIntegrationTest {
                     .withEnv("MINIO_ROOT_USER", ACCESS_KEY)
                     .withEnv("MINIO_ROOT_PASSWORD", SECRET_KEY)
                     .withCommand("server /data")
+                    .withCreateContainerCmdModifier(cmd -> cmd.withUser("0"))
                     .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withBinds(new Bind(volumeName, new Volume("/data"))))
                     .withExposedPorts(9000)
                     .waitingFor(Wait.forHttp("/minio/health/ready").forPort(9000).withStartupTimeout(Duration.ofSeconds(60)))) {
@@ -116,6 +112,7 @@ class MinioStorageIntegrationTest {
                     .withEnv("MINIO_ROOT_USER", ACCESS_KEY)
                     .withEnv("MINIO_ROOT_PASSWORD", SECRET_KEY)
                     .withCommand("server /data")
+                    .withCreateContainerCmdModifier(cmd -> cmd.withUser("0"))
                     .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withBinds(new Bind(volumeName, new Volume("/data"))))
                     .withExposedPorts(9000)
                     .waitingFor(Wait.forHttp("/minio/health/ready").forPort(9000).withStartupTimeout(Duration.ofSeconds(60)))) {
