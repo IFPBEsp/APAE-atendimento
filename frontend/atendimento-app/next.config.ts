@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+// Forward the application API controllers without publishing Spring's operational endpoints.
+const apiResources = [
+  "agendamento",
+  "arquivo",
+  "atendimentos",
+  "auth",
+  "pacientes",
+  "pressigned",
+  "profissionais",
+];
+
 const nextConfig: NextConfig = {
   basePath: "/atendimento",
   output: "standalone",
@@ -13,12 +24,10 @@ const nextConfig: NextConfig = {
       `http://localhost:${process.env.SERVER_PORT || "8080"}`
     ).replace(/\/+$/, "");
 
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backendUrl}/atendimento/:path*`,
-      },
-    ];
+    return apiResources.map((resource) => ({
+      source: `/api/${resource}/:path*`,
+      destination: `${backendUrl}/atendimento/${resource}/:path*`,
+    }));
   },
 };
 
