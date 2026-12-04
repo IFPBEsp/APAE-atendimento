@@ -7,10 +7,13 @@ import java.util.stream.Collectors;
 import br.org.apae.atendimento.dtos.response.PacienteDropdownResponseDTO;
 import br.org.apae.atendimento.dtos.response.PaginatedResponseDTO;
 import br.org.apae.atendimento.dtos.response.PaginationMetaDTO;
+import br.org.apae.atendimento.services.storage.FileUploadPolicyValidator;
+import br.org.apae.atendimento.services.storage.FileUploadPolicyValidator.ContextoUpload;
 import br.org.apae.atendimento.services.storage.ObjectStorageService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import br.org.apae.atendimento.dtos.response.PacienteResponseDTO;
@@ -26,6 +29,9 @@ public class PacienteService {
     private PacienteRepository repository;
     private PacienteMapper pacienteMapper;
     private ObjectStorageService storageService;
+
+    @Autowired
+    private FileUploadPolicyValidator uploadValidator;
 
     private static String FOTO_PATH = "foto/";
 
@@ -87,6 +93,8 @@ public class PacienteService {
         if (!existeRelacao(pacienteId, profissionalId)) {
             throw new PacienteNotFoundException("Paciente nao encontrado para o profissional autenticado.");
         }
+
+        uploadValidator.validar(file, ContextoUpload.FOTO_PACIENTE);
 
         return storageService.uploadArquivo(FOTO_PATH + pacienteId, file);
     }

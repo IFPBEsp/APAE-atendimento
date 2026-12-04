@@ -4,6 +4,7 @@ import br.org.apae.atendimento.dtos.request.ArquivoRequestDTO;
 import br.org.apae.atendimento.entities.Arquivo;
 import br.org.apae.atendimento.integration.AbstractIntegrationTest;
 import br.org.apae.atendimento.repositories.AnexoRepository;
+import br.org.apae.atendimento.support.ArquivoTestFiles;
 import br.org.apae.atendimento.services.storage.ObjectStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,7 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Deve persistir arquivo com sucesso usando PostgreSQL e Flyway")
     void devePersistirComSucesso() {
-        MockMultipartFile file = new MockMultipartFile("file", "relatorio.pdf", "application/pdf", "pdf content".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "relatorio.pdf", "application/pdf", ArquivoTestFiles.pdfValido());
         ArquivoRequestDTO requestDTO = new ArquivoRequestDTO(
                 LocalDate.now(),
                 1L,

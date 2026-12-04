@@ -2,6 +2,7 @@ package br.org.apae.atendimento.services.storage.s3;
 
 import br.org.apae.atendimento.exceptions.CloudStorageException;
 import br.org.apae.atendimento.services.storage.PresignedUrlService;
+import br.org.apae.atendimento.utils.StringSanitizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -37,9 +38,9 @@ public class S3PresignedUrlService implements PresignedUrlService {
     )
     public String gerarUrlPreAssinada(String objectName, String nomeArquivo) {
         try {
-            String filename = (nomeArquivo != null && !nomeArquivo.isBlank())
+            String filename = StringSanitizer.sanitizeFilename((nomeArquivo != null && !nomeArquivo.isBlank())
                     ? nomeArquivo
-                    : (objectName.contains("/") ? objectName.substring(objectName.lastIndexOf('/') + 1) : objectName);
+                    : (objectName.contains("/") ? objectName.substring(objectName.lastIndexOf('/') + 1) : objectName));
 
             GetObjectRequest.Builder requestBuilder = GetObjectRequest.builder()
                     .bucket(BUCKET_NAME)
