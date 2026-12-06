@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -183,5 +185,42 @@ class AuthServiceTest {
 
         assertEquals("Credenciais inválidas", ex.getMessage());
         verify(jwtService, never()).gerarToken(any());
+    }
+
+    @Test
+    @DisplayName("Esqueci senha: deve invalidar as sessoes anteriores do profissional")
+    void esqueciSenhaDeveInvalidarSessoesAnteriores() {
+        UUID usuarioId = UUID.randomUUID();
+        UUID profissionalId = UUID.randomUUID();
+        EsqueciSenhaRequestDTO requestDTO = new EsqueciSenhaRequestDTO("user@email.com", "000.000.010-82", "novaSenha123");
+        ProfissionalSaude usuario = mock(ProfissionalSaude.class);
+
+        when(profissionalRepository.findByEmailIgnoreCase("user@email.com")).thenReturn(Optional.of(usuario));
+        when(usuario.getAtivo()).thenReturn(true);
+        when(usuario.getPerfil()).thenReturn("ATENDIMENTO");
+        when(usuario.getCpf()).thenReturn("00000001082");
+        when(usuario.getUsuarioId()).thenReturn(usuarioId);
+        when(usuario.getId()).thenReturn(profissionalId);
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaHash");
+
+        authService.esqueciSenha(requestDTO);
+
+        verify(tokenBlocklistService).invalidarSessoesAnteriores(eq(profissionalId), any(Instant.class));
+    }
+
+    @Test
+    @DisplayName("Esqueci senha: nao deve invalidar sessoes quando o CPF nao confere")
+    void esqueciSenhaNaoDeveInvalidarSessoesQuandoCpfNaoConfere() {
+        EsqueciSenhaRequestDTO requestDTO = new EsqueciSenhaRequestDTO("user@email.com", "111.111.111-11", "novaSenha123");
+        ProfissionalSaude usuario = mock(ProfissionalSaude.class);
+
+        when(profissionalRepository.findByEmailIgnoreCase("user@email.com")).thenReturn(Optional.of(usuario));
+        when(usuario.getAtivo()).thenReturn(true);
+        when(usuario.getPerfil()).thenReturn("ATENDIMENTO");
+        when(usuario.getCpf()).thenReturn("00000001082");
+
+        assertThrows(BadCredentialsException.class, () -> authService.esqueciSenha(requestDTO));
+
+        verifyNoInteractions(tokenBlocklistService);
     }
 }
