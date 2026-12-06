@@ -1,0 +1,21 @@
+name: Kubernetes Manifests Lint (reusable test #166)
+
+on:
+  push:
+    branches:
+      - test/validate-reusable-kustomize-166
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kubernetes:
+    name: Lint Kubernetes manifests
+    uses: IFPBEsp/APAE-INFRA/.github/workflows/k8s-lint-reusable.yml@a5a13235119b485aab96b9abceb734d76dfb50b3
+    with:
+      manifests-path: "kubernetes"
+      kustomize-paths: |
+        kubernetes/base
+        kubernetes/overlays/dev
+        kubernetes/overlays/prod
