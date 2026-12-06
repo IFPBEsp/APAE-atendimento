@@ -77,9 +77,14 @@ public class AuthController implements AuthControllerDocs {
     @PostMapping("/redefinir-senha")
     public ResponseEntity<LoginResponseDTO> redefinirSenha(
             @AuthenticationPrincipal UsuarioAutenticado usuarioAutenticado,
-            @Valid @RequestBody RedefinirSenhaRequestDTO body
+            @Valid @RequestBody RedefinirSenhaRequestDTO body,
+            HttpServletRequest request
     ) {
         authService.redefinirSenha(usuarioAutenticado.getId(), body);
+        String token = extractTokenFromCookie(request);
+        if (token != null && !token.isBlank() && jwtService.tokenValido(token)) {
+            tokenBlocklistService.invalidarSessoesAnteriores(usuarioAutenticado.getId(), jwtService.extrairEmitidoEm(token).toInstant());
+        }
         return ResponseEntity.ok(new LoginResponseDTO(true, "Senha redefinida com sucesso"));
     }
 
