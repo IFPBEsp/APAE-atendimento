@@ -6,6 +6,7 @@ import br.org.apae.atendimento.dtos.response.AutenticacaoResponseDTO;
 import br.org.apae.atendimento.entities.ProfissionalSaude;
 import br.org.apae.atendimento.repositories.ProfissionalSaudeRepository;
 import br.org.apae.atendimento.security.JwtService;
+import br.org.apae.atendimento.security.TokenBlocklistService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,9 @@ class AuthServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private TokenBlocklistService tokenBlocklistService;
 
     @Test
     @DisplayName("Esqueci senha: deve atualizar a senha com hash quando e-mail e CPF conferem")

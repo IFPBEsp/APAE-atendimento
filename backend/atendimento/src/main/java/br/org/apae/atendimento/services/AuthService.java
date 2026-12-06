@@ -8,12 +8,14 @@ import br.org.apae.atendimento.entities.ProfissionalSaude;
 import br.org.apae.atendimento.exceptions.notfound.ProfissionalSaudeNotFoundException;
 import br.org.apae.atendimento.repositories.ProfissionalSaudeRepository;
 import br.org.apae.atendimento.security.JwtService;
+import br.org.apae.atendimento.security.TokenBlocklistService;
 
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -28,13 +30,16 @@ public class AuthService{
     private final ProfissionalSaudeRepository profissionalRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final TokenBlocklistService tokenBlocklistService;
 
     public AuthService(ProfissionalSaudeRepository profissionalRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       TokenBlocklistService tokenBlocklistService) {
         this.profissionalRepository = profissionalRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.tokenBlocklistService = tokenBlocklistService;
     }
 
     public AutenticacaoResponseDTO autenticar(LoginRequestDTO requestDTO) {
@@ -90,6 +95,7 @@ public class AuthService{
 
         String senhaHash = passwordEncoder.encode(requestDTO.novaSenha());
         profissionalRepository.definirSenhaPrimeiroAcesso(usuario.getUsuarioId(), senhaHash);
+        tokenBlocklistService.invalidarSessoesAnteriores(usuario.getId(), Instant.now().plusSeconds(1));
     }
 
     private boolean isUsuarioAtendimentoAtivo(ProfissionalSaude usuario) {
