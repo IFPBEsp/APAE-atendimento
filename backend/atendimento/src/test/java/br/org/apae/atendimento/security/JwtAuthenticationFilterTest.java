@@ -16,6 +16,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.IOException;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -423,5 +424,29 @@ class JwtAuthenticationFilterTest {
         assertInstanceOf(UsuarioAutenticado.class,
                 SecurityContextHolder.getContext()
                         .getAuthentication().getPrincipal());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 401 quando a sessao do profissional foi invalidada")
+    void deveRetornar401QuandoSessaoDoProfissionalFoiInvalidada()
+            throws ServletException, IOException {
+        UUID userId = UUID.randomUUID();
+        Date emitidoEm = new Date();
+        configurarTokenValido(userId, List.of("ROLE_PROFISSIONAL"));
+        when(jwtService.extrairEmitidoEm(TOKEN)).thenReturn(emitidoEm);
+        when(tokenBlocklistService.sessaoInvalidada(userId, emitidoEm)).thenReturn(true);
+
+        MockHttpServletRequest request = protectedRequest();
+        request.setCookies(new jakarta.servlet.http.Cookie("token", TOKEN));
+        MockHttpServletResponse response = response();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(401, response.getStatus());
+        assertEquals("Token inv\u00e1lido", response.getErrorMessage());
+        assertNull(chain.getRequest());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(jwtService, never()).extrairRoles(TOKEN);
     }
 }

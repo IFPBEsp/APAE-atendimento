@@ -87,6 +87,10 @@ public class JwtService {
         return extrairClaims(token).getExpiration();
     }
 
+    public Date extrairEmitidoEm(String token) {
+        return extrairClaims(token).getIssuedAt();
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> extrairRoles(String token) {
         return (List<String>) extrairClaims(token).get("roles");

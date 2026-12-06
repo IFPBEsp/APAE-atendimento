@@ -84,6 +84,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             UUID userId = UUID.fromString(jwtService.extrairSubject(token));
+            if (tokenBlocklistService.sessaoInvalidada(userId, jwtService.extrairEmitidoEm(token))) {
+                response.sendError(HttpStatus.UNAUTHORIZED.value(), MSG_TOKEN_INVALIDO);
+                return;
+            }
             List<String> roles = jwtService.extrairRoles(token);
             if (roles == null || roles.isEmpty()) {
                 roles = List.of("ROLE_PROFISSIONAL");
