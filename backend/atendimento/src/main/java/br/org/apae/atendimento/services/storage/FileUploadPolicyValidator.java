@@ -107,6 +107,6 @@ public class FileUploadPolicyValidator {
 
     private String normalizar(String mime) {
         if (mime == null) return null;
-        return mime.split(";")[0].trim().toLowerCase(Locale.ROOT);
+        return mime.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
     }
 }
