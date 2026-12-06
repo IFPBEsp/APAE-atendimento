@@ -2,6 +2,7 @@ package br.org.apae.atendimento.services;
 
 import br.org.apae.atendimento.dtos.request.EsqueciSenhaRequestDTO;
 import br.org.apae.atendimento.dtos.request.LoginRequestDTO;
+import br.org.apae.atendimento.dtos.request.RedefinirSenhaRequestDTO;
 import br.org.apae.atendimento.dtos.response.AutenticacaoResponseDTO;
 import br.org.apae.atendimento.entities.ProfissionalSaude;
 import br.org.apae.atendimento.repositories.ProfissionalSaudeRepository;
@@ -10,6 +11,8 @@ import br.org.apae.atendimento.security.TokenBlocklistService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -222,5 +226,70 @@ class AuthServiceTest {
         assertThrows(BadCredentialsException.class, () -> authService.esqueciSenha(requestDTO));
 
         verifyNoInteractions(tokenBlocklistService);
+    }
+
+    @Test
+    @DisplayName("Redefinir senha: deve gravar a senha, invalidar as sessoes anteriores e emitir token novo nessa ordem")
+    void redefinirSenhaDeveInvalidarSessoesEEmitirTokenNovo() {
+        UUID usuarioId = UUID.randomUUID();
+        UUID profissionalId = UUID.randomUUID();
+        ProfissionalSaude profissional = mock(ProfissionalSaude.class);
+
+        when(profissionalRepository.findById(profissionalId)).thenReturn(Optional.of(profissional));
+        when(profissional.getAtivo()).thenReturn(true);
+        when(profissional.getPerfil()).thenReturn("ATENDIMENTO");
+        when(profissional.getUsuarioId()).thenReturn(usuarioId);
+        when(profissional.getId()).thenReturn(profissionalId);
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaHash");
+        when(jwtService.gerarToken(profissional)).thenReturn("token-novo");
+
+        String token = authService.redefinirSenha(profissionalId, new RedefinirSenhaRequestDTO("novaSenha123"));
+
+        assertEquals("token-novo", token);
+        ArgumentCaptor<Instant> corte = ArgumentCaptor.forClass(Instant.class);
+        InOrder ordem = inOrder(profissionalRepository, tokenBlocklistService, jwtService);
+        ordem.verify(profissionalRepository).definirSenhaPrimeiroAcesso(usuarioId, "novaSenhaHash");
+        ordem.verify(tokenBlocklistService).invalidarSessoesAnteriores(eq(profissionalId), corte.capture());
+        ordem.verify(jwtService).gerarToken(profissional);
+        assertFalse(corte.getValue().isAfter(Instant.now()));
+    }
+
+    @Test
+    @DisplayName("Redefinir senha: nao deve invalidar sessoes nem emitir token quando o usuario esta inativo")
+    void redefinirSenhaNaoDeveInvalidarSessoesQuandoUsuarioInativo() {
+        UUID profissionalId = UUID.randomUUID();
+        ProfissionalSaude profissional = mock(ProfissionalSaude.class);
+
+        when(profissionalRepository.findById(profissionalId)).thenReturn(Optional.of(profissional));
+        when(profissional.getAtivo()).thenReturn(false);
+
+        assertThrows(BadCredentialsException.class,
+                () -> authService.redefinirSenha(profissionalId, new RedefinirSenhaRequestDTO("novaSenha123")));
+
+        verifyNoInteractions(tokenBlocklistService);
+        verify(jwtService, never()).gerarToken(any());
+    }
+
+    @Test
+    @DisplayName("Esqueci senha: o corte de sessao nao deve ficar no futuro")
+    void esqueciSenhaNaoDeveDeslocarOCorteParaOFuturo() {
+        UUID usuarioId = UUID.randomUUID();
+        UUID profissionalId = UUID.randomUUID();
+        EsqueciSenhaRequestDTO requestDTO = new EsqueciSenhaRequestDTO("user@email.com", "000.000.010-82", "novaSenha123");
+        ProfissionalSaude usuario = mock(ProfissionalSaude.class);
+
+        when(profissionalRepository.findByEmailIgnoreCase("user@email.com")).thenReturn(Optional.of(usuario));
+        when(usuario.getAtivo()).thenReturn(true);
+        when(usuario.getPerfil()).thenReturn("ATENDIMENTO");
+        when(usuario.getCpf()).thenReturn("00000001082");
+        when(usuario.getUsuarioId()).thenReturn(usuarioId);
+        when(usuario.getId()).thenReturn(profissionalId);
+        when(passwordEncoder.encode("novaSenha123")).thenReturn("novaSenhaHash");
+
+        authService.esqueciSenha(requestDTO);
+
+        ArgumentCaptor<Instant> corte = ArgumentCaptor.forClass(Instant.class);
+        verify(tokenBlocklistService).invalidarSessoesAnteriores(eq(profissionalId), corte.capture());
+        assertFalse(corte.getValue().isAfter(Instant.now()));
     }
 }
