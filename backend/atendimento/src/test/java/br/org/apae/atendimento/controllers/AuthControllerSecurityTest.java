@@ -18,6 +18,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -129,5 +131,42 @@ class AuthControllerSecurityTest {
     void deveRetornarNaoAutorizadoEmMeSemAutenticacao() throws Exception {
         mockMvc.perform(get(ME_URL))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Deve invalidar as sessoes anteriores usando a emissao do token atual no primeiro acesso")
+    void deveInvalidarSessoesAnterioresUsandoEmissaoDoTokenAtual() throws Exception {
+        Date emitidoEm = new Date(1_800_000_000_000L);
+        when(jwtService.tokenValido("token-valido")).thenReturn(true);
+        when(jwtService.extrairEmitidoEm("token-valido")).thenReturn(emitidoEm);
+
+        mockMvc.perform(post(REDEFINIR_SENHA_URL)
+                        .with(authentication(usuarioAutenticado()))
+                        .cookie(new jakarta.servlet.http.Cookie("token", "token-valido"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "novaSenha": "novaSenha123"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        verify(tokenBlocklistService).invalidarSessoesAnteriores(USUARIO_ID, emitidoEm.toInstant());
+    }
+
+    @Test
+    @DisplayName("Nao deve invalidar sessoes quando a redefinicao chega sem cookie de token")
+    void naoDeveInvalidarSessoesSemCookieDeToken() throws Exception {
+        mockMvc.perform(post(REDEFINIR_SENHA_URL)
+                        .with(authentication(usuarioAutenticado()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "novaSenha": "novaSenha123"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        verifyNoInteractions(tokenBlocklistService);
     }
 }
