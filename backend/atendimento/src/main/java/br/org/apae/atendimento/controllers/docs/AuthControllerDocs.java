@@ -41,7 +41,7 @@ public interface AuthControllerDocs {
     ResponseEntity<LoginResponseDTO> redefinirSenha(
             @Parameter(hidden = true) UsuarioAutenticado usuarioAutenticado,
             @Valid @Parameter(description = "Novos dados de senha", required = true) RedefinirSenhaRequestDTO body,
-            @Parameter(hidden = true) HttpServletRequest request
+            @Parameter(hidden = true) HttpServletResponse response
     );
 
     @Operation(summary = "Esqueci Minha Senha", description = "Endpoint público: redefine a senha validando a combinação de e-mail e CPF, sem necessidade de token JWT.")

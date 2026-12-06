@@ -60,13 +60,7 @@ public class AuthController implements AuthControllerDocs {
         
         AutenticacaoResponseDTO autenticacao = authService.autenticar(body);
 
-        ResponseCookie cookie = ResponseCookie.from(TOKEN_COOKIE_NAME, autenticacao.token())
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .path("/atendimento") 
-                .maxAge(Duration.ofMinutes(expirationMinutes))
-                .sameSite("Strict")
-                .build();
+        ResponseCookie cookie = criarCookieToken(autenticacao.token());
         
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
@@ -78,13 +72,10 @@ public class AuthController implements AuthControllerDocs {
     public ResponseEntity<LoginResponseDTO> redefinirSenha(
             @AuthenticationPrincipal UsuarioAutenticado usuarioAutenticado,
             @Valid @RequestBody RedefinirSenhaRequestDTO body,
-            HttpServletRequest request
+            HttpServletResponse response
     ) {
-        authService.redefinirSenha(usuarioAutenticado.getId(), body);
-        String token = extractTokenFromCookie(request);
-        if (token != null && !token.isBlank() && jwtService.tokenValido(token)) {
-            tokenBlocklistService.invalidarSessoesAnteriores(usuarioAutenticado.getId(), jwtService.extrairEmitidoEm(token).toInstant());
-        }
+        String novoToken = authService.redefinirSenha(usuarioAutenticado.getId(), body);
+        response.addHeader(HttpHeaders.SET_COOKIE, criarCookieToken(novoToken).toString());
         return ResponseEntity.ok(new LoginResponseDTO(true, "Senha redefinida com sucesso"));
     }
 
@@ -130,6 +121,16 @@ public class AuthController implements AuthControllerDocs {
         }
 
         return ResponseEntity.ok(new LoginResponseDTO(true, "Autenticado"));
+    }
+
+    private ResponseCookie criarCookieToken(String token) {
+        return ResponseCookie.from(TOKEN_COOKIE_NAME, token)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .path("/atendimento")
+                .maxAge(Duration.ofMinutes(expirationMinutes))
+                .sameSite("Strict")
+                .build();
     }
 
     private String extractTokenFromCookie(HttpServletRequest request) {

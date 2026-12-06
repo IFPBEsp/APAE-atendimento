@@ -67,7 +67,7 @@ public class AuthService{
     }
 
     @Transactional
-    public void redefinirSenha(UUID profissionalId, RedefinirSenhaRequestDTO requestDTO) {
+    public String redefinirSenha(UUID profissionalId, RedefinirSenhaRequestDTO requestDTO) {
         ProfissionalSaude profissional = profissionalRepository.findById(profissionalId)
                 .orElseThrow(ProfissionalSaudeNotFoundException::new);
 
@@ -75,6 +75,8 @@ public class AuthService{
 
         String senhaHash = passwordEncoder.encode(requestDTO.novaSenha());
         profissionalRepository.definirSenhaPrimeiroAcesso(profissional.getUsuarioId(), senhaHash);
+        tokenBlocklistService.invalidarSessoesAnteriores(profissional.getId(), Instant.now());
+        return jwtService.gerarToken(profissional);
     }
 
     @Transactional
@@ -95,7 +97,7 @@ public class AuthService{
 
         String senhaHash = passwordEncoder.encode(requestDTO.novaSenha());
         profissionalRepository.definirSenhaPrimeiroAcesso(usuario.getUsuarioId(), senhaHash);
-        tokenBlocklistService.invalidarSessoesAnteriores(usuario.getId(), Instant.now().plusSeconds(1));
+        tokenBlocklistService.invalidarSessoesAnteriores(usuario.getId(), Instant.now());
     }
 
     private boolean isUsuarioAtendimentoAtivo(ProfissionalSaude usuario) {
