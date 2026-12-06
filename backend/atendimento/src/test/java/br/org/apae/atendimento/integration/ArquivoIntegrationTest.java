@@ -1,6 +1,7 @@
 package br.org.apae.atendimento.integration;
 
 import br.org.apae.atendimento.repositories.AnexoRepository;
+import br.org.apae.atendimento.support.ArquivoTestFiles;
 import br.org.apae.atendimento.services.ArquivoService;
 import br.org.apae.atendimento.services.storage.ObjectStorageService;
 import br.org.apae.atendimento.services.storage.PresignedUrlService;
@@ -71,7 +72,13 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
     }
 
     private MockMultipartFile mockFile(String name, String type) {
-        return new MockMultipartFile("file", name, type, "dummy".getBytes(StandardCharsets.UTF_8));
+        byte[] conteudo = switch (type) {
+            case "application/pdf" -> ArquivoTestFiles.pdfValido();
+            case "image/png" -> ArquivoTestFiles.pngValido();
+            case "image/jpeg" -> ArquivoTestFiles.jpegValido();
+            default -> "dummy".getBytes(StandardCharsets.UTF_8);
+        };
+        return new MockMultipartFile("file", name, type, conteudo);
     }
 
     private MockMultipartFile metadata(LocalDate data, String titulo, String descricao, Long tipo) {
