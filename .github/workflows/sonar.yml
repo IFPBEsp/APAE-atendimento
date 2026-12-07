@@ -9,7 +9,7 @@ on:
       - dev
 
 permissions:
-  contents: read ## Permissão para leitura do repositório
+  contents: read
 
 jobs:
   sonar-backend:
