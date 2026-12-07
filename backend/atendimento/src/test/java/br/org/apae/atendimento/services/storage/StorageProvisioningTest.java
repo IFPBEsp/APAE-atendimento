@@ -35,6 +35,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import java.net.ConnectException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -167,7 +168,7 @@ class StorageProvisioningTest {
         MockMultipartFile file = new MockMultipartFile("file", "laudo.pdf", "application/pdf", "pdf".getBytes(StandardCharsets.UTF_8));
         String metadataJson = """
                 {"data":"%s","tipoArquivo":1,"pacienteId":"%s","titulo":"Laudo","descricao":"Descricao"}
-                """.formatted(LocalDate.now(), pacienteId);
+                """.formatted(LocalDate.now(ZoneId.of("America/Fortaleza")), pacienteId);
 
         when(arquivoService.salvar(any(), any(ArquivoRequestDTO.class), eq(profissionalId)))
                 .thenThrow(new CloudStorageException("Erro ao enviar arquivo para a nuvem."));
