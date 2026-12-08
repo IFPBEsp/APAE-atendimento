@@ -9,6 +9,7 @@ import br.org.apae.atendimento.exceptions.notfound.TipoArquivoNotFoundException;
 import br.org.apae.atendimento.mappers.ArquivoMapper;
 import br.org.apae.atendimento.repositories.AnexoRepository;
 import br.org.apae.atendimento.repositories.TipoArquivoRepository;
+import br.org.apae.atendimento.services.storage.FileUploadPolicyValidator;
 import br.org.apae.atendimento.services.storage.ObjectStorageService;
 import br.org.apae.atendimento.services.storage.PresignedUrlService;
 import br.org.apae.atendimento.dtos.response.PaginatedResponseDTO;
@@ -49,6 +50,7 @@ class ArquivoServiceTest {
     @Mock private ObjectStorageService storageService;
     @Mock private PresignedUrlService urlService;
     @Mock private ArquivoMapper anexoMapper;
+    @Mock private FileUploadPolicyValidator uploadValidator;
 
     private UUID profissionalId;
     private UUID pacienteId;
@@ -73,28 +75,31 @@ class ArquivoServiceTest {
     @Test
     @DisplayName("Deve lançar exceção ao enviar arquivo vazio")
     void deveLancarExcecaoArquivoVazio() {
+        doThrow(new AtendimentoInvalidException("arquivo vazio")).when(uploadValidator).validar(any(), any());
         MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "application/pdf", new byte[0]);
         AtendimentoInvalidException ex = assertThrows(AtendimentoInvalidException.class,
                 () -> service.salvar(file, requestDTO, profissionalId));
-        assertEquals("O arquivo enviado está vazio.", ex.getMessage());
+        assertEquals("arquivo vazio", ex.getMessage());
     }
 
     @Test
     @DisplayName("Deve lançar exceção ao enviar tipo de arquivo não permitido")
     void deveLancarExcecaoTipoNaoPermitido() {
+        doThrow(new AtendimentoInvalidException("tipo nao permitido")).when(uploadValidator).validar(any(), any());
         MockMultipartFile file = new MockMultipartFile("file", "test.exe", "application/x-msdownload", "conteudo".getBytes());
         AtendimentoInvalidException ex = assertThrows(AtendimentoInvalidException.class,
                 () -> service.salvar(file, requestDTO, profissionalId));
-        assertEquals("Tipo de arquivo não permitido. Apenas PDF e Imagens são aceitos.", ex.getMessage());
+        assertEquals("tipo nao permitido", ex.getMessage());
     }
 
     @Test
     @DisplayName("Deve lançar exceção ao enviar arquivo com MIME incorreto")
     void deveLancarExcecaoMimeTypeIncorreto() {
+        doThrow(new AtendimentoInvalidException("mime divergente")).when(uploadValidator).validar(any(), any());
         MockMultipartFile file = new MockMultipartFile("file", "malware.pdf", "text/plain", "conteudo".getBytes());
         AtendimentoInvalidException ex = assertThrows(AtendimentoInvalidException.class,
                 () -> service.salvar(file, requestDTO, profissionalId));
-        assertEquals("Tipo de arquivo não permitido. Apenas PDF e Imagens são aceitos.", ex.getMessage());
+        assertEquals("mime divergente", ex.getMessage());
     }
 
     @Test
@@ -113,6 +118,7 @@ class ArquivoServiceTest {
 
         verify(repository, times(1)).save(any());
         verify(storageService, times(1)).uploadArquivo(any(), any());
+        verify(uploadValidator).validar(file, br.org.apae.atendimento.services.storage.FileUploadPolicyValidator.ContextoUpload.ANEXO);
     }
 
     @Test
@@ -147,6 +153,7 @@ class ArquivoServiceTest {
     @Test
     @DisplayName("Não deve fazer upload quando arquivo é inválido")
     void naoDeveUploadQuandoArquivoInvalido() {
+        doThrow(new AtendimentoInvalidException("invalido")).when(uploadValidator).validar(any(), any());
         MockMultipartFile file = new MockMultipartFile("file", "malware.exe", "application/x-msdownload", "conteudo".getBytes());
         assertThrows(AtendimentoInvalidException.class,
                 () -> service.salvar(file, requestDTO, profissionalId));

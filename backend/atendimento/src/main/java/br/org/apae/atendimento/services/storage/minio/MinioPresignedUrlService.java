@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import br.org.apae.atendimento.exceptions.CloudStorageException;
 import br.org.apae.atendimento.services.storage.PresignedUrlService;
+import br.org.apae.atendimento.utils.StringSanitizer;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
 
@@ -43,9 +44,9 @@ public class MinioPresignedUrlService implements PresignedUrlService {
         try {
             java.util.Map<String, String> extraParams = new java.util.HashMap<>();
 
-            String filename = (nomeArquivo != null && !nomeArquivo.isBlank())
+            String filename = StringSanitizer.sanitizeFilename((nomeArquivo != null && !nomeArquivo.isBlank())
                     ? nomeArquivo
-                    : (objectName.contains("/") ? objectName.substring(objectName.lastIndexOf('/') + 1) : objectName);
+                    : (objectName.contains("/") ? objectName.substring(objectName.lastIndexOf('/') + 1) : objectName));
 
             extraParams.put("response-content-disposition", "inline; filename=\"" + filename + "\"");
 

@@ -178,6 +178,7 @@ export default function AtendimentoPage() {
                     key={a.id}
                     {...a}
                     atendimentos={atendimentos}
+                    pacienteNome={paciente?.nomeCompleto ?? pacienteAgendamento}
                   />
                 ))}
               </div>

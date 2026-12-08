@@ -42,7 +42,12 @@ public final class StringSanitizer {
     }
 
     public static String sanitizeFilename(String name) {
-        if (name == null) return null;
-        return name.replaceAll("[^\\p{L}0-9._-]", "_");
+        if (name == null || name.isBlank()) return "arquivo";
+        String base = name.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1);
+        base = base.replace("..", "_");
+        base = base.replaceAll("[^\\p{L}0-9._-]", "_");
+        base = base.replaceAll("^\\.+", "");
+        return base.isBlank() ? "arquivo" : base;
     }
 }

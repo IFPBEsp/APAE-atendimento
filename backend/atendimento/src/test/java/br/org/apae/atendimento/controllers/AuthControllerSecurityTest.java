@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -21,13 +22,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,6 +72,7 @@ class AuthControllerSecurityTest {
     @Test
     @DisplayName("Deve redefinir senha do usuário autenticado")
     void deveRedefinirSenhaComSucesso() throws Exception {
+        when(authService.redefinirSenha(eq(USUARIO_ID), any(RedefinirSenhaRequestDTO.class))).thenReturn("token-novo");
         mockMvc.perform(post(REDEFINIR_SENHA_URL)
                         .with(authentication(usuarioAutenticado()))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -129,5 +134,42 @@ class AuthControllerSecurityTest {
     void deveRetornarNaoAutorizadoEmMeSemAutenticacao() throws Exception {
         mockMvc.perform(get(ME_URL))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Deve trocar o cookie de token por um novo ao redefinir a senha")
+    void deveTrocarCookieDeTokenAoRedefinirSenha() throws Exception {
+        when(authService.redefinirSenha(eq(USUARIO_ID), any(RedefinirSenhaRequestDTO.class)))
+                .thenReturn("token-novo");
+
+        mockMvc.perform(post(REDEFINIR_SENHA_URL)
+                        .with(authentication(usuarioAutenticado()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "novaSenha": "novaSenha123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("token=token-novo")));
+    }
+
+    @Test
+    @DisplayName("Nao deve mexer na blocklist no controller ao redefinir a senha")
+    void naoDeveMexerNaBlocklistNoControllerAoRedefinirSenha() throws Exception {
+        when(authService.redefinirSenha(eq(USUARIO_ID), any(RedefinirSenhaRequestDTO.class)))
+                .thenReturn("token-novo");
+
+        mockMvc.perform(post(REDEFINIR_SENHA_URL)
+                        .with(authentication(usuarioAutenticado()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "novaSenha": "novaSenha123"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        verifyNoInteractions(tokenBlocklistService);
     }
 }
