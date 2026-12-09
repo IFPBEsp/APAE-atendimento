@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @AutoConfigureMockMvc
 class ArquivoIntegrationTest extends AbstractIntegrationTest {
+
+    private static final ZoneId FORTALEZA_ZONE = ZoneId.of("America/Fortaleza");
 
     @Autowired
     MockMvc mockMvc;
@@ -63,7 +66,7 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
             arquivoService.salvar(
                     file,
                     new br.org.apae.atendimento.dtos.request.ArquivoRequestDTO(
-                            LocalDate.now(), tipoId, pacienteId,
+                            LocalDate.now(FORTALEZA_ZONE), tipoId, pacienteId,
                             "Titulo " + i, "Descricao " + i
                     ),
                     UUID.fromString("44444444-4444-4444-4444-444444444444")
@@ -110,7 +113,7 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Data fora do intervalo -> 400")
     void dataForaIntervalo() throws Exception {
         MockMultipartFile file = mockFile("ok.pdf", "application/pdf");
-        MockMultipartFile meta = metadata(LocalDate.now().minusYears(31), "Titulo", "Desc", 2L);
+        MockMultipartFile meta = metadata(LocalDate.now(FORTALEZA_ZONE).minusYears(31), "Titulo", "Desc", 2L);
 
         mockMvc.perform(multipart("/arquivo")
                         .file(file)
@@ -125,7 +128,7 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("MIME invalido -> 400")
     void mimeInvalido() throws Exception {
         MockMultipartFile file = mockFile("musica.mp3", "audio/mp3");
-        MockMultipartFile meta = metadata(LocalDate.now(), "Titulo", "Desc", 2L);
+        MockMultipartFile meta = metadata(LocalDate.now(FORTALEZA_ZONE), "Titulo", "Desc", 2L);
 
         mockMvc.perform(multipart("/arquivo")
                         .file(file)
@@ -187,11 +190,11 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
 
         arquivoService.salvar(mockFile("antigo.pdf", "application/pdf"),
                 new br.org.apae.atendimento.dtos.request.ArquivoRequestDTO(
-                        LocalDate.now().minusDays(10), 1L, pacienteId, "Antigo", "Desc"),
+                        LocalDate.now(FORTALEZA_ZONE).minusDays(10), 1L, pacienteId, "Antigo", "Desc"),
                 profissionalIdMock);
         arquivoService.salvar(mockFile("recente.pdf", "application/pdf"),
                 new br.org.apae.atendimento.dtos.request.ArquivoRequestDTO(
-                        LocalDate.now(), 1L, pacienteId, "Recente", "Desc"),
+                        LocalDate.now(FORTALEZA_ZONE), 1L, pacienteId, "Recente", "Desc"),
                 profissionalIdMock);
 
         mockMvc.perform(get("/arquivo/{pacienteId}/{tipoId}", pacienteId, 1L)
@@ -225,7 +228,7 @@ class ArquivoIntegrationTest extends AbstractIntegrationTest {
                 .thenThrow(new br.org.apae.atendimento.exceptions.CloudStorageException("Bucket inexistente ou servico indisponivel"));
 
         MockMultipartFile file = mockFile("ok.pdf", "application/pdf");
-        MockMultipartFile meta = metadata(LocalDate.now(), "Titulo", "Desc", 2L);
+        MockMultipartFile meta = metadata(LocalDate.now(FORTALEZA_ZONE), "Titulo", "Desc", 2L);
 
         mockMvc.perform(multipart("/arquivo")
                         .file(file)

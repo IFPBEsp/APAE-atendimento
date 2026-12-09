@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,13 +28,13 @@ class DataFundacaoValidatorTest {
     @Test
     @DisplayName("Deve validar data atual (Limite Superior)")
     void deveValidarDataAtual() {
-        assertTrue(validator.isValid(LocalDate.now(), context));
+        assertTrue(validator.isValid(LocalDate.now(ZoneId.of("America/Fortaleza")), context));
     }
 
     @Test
     @DisplayName("Deve invalidar data futura")
     void deveInvalidarDataFutura() {
-        assertFalse(validator.isValid(LocalDate.now().plusDays(1), context));
+        assertFalse(validator.isValid(LocalDate.now(ZoneId.of("America/Fortaleza")).plusDays(1), context));
     }
 
     @Test
